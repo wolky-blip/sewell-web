@@ -139,7 +139,7 @@ body {
 		<script>
 // index.pck y movil.pck vienen partidos en trozos (limite de 100 MB por archivo de GitHub): se entrega al motor como un solo archivo
 (() => {
-	const todas = {"index.pck": ["index.pck.parte00?v=b62b3a8981", "index.pck.parte01?v=b62b3a8981", "index.pck.parte02?v=b62b3a8981", "index.pck.parte03?v=b62b3a8981", "index.pck.parte04?v=b62b3a8981"], "movil.pck": ["movil.pck.parte00?v=b2ed576732", "movil.pck.parte01?v=b2ed576732", "movil.pck.parte02?v=b2ed576732"]}, original = window.fetch.bind(window);
+	const todas = {"index.pck": ["index.pck.parte00?v=667ba0cb33", "index.pck.parte01?v=667ba0cb33", "index.pck.parte02?v=667ba0cb33", "index.pck.parte03?v=667ba0cb33", "index.pck.parte04?v=667ba0cb33", "index.pck.parte05?v=667ba0cb33"], "movil.pck": ["movil.pck.parte00?v=f262971487", "movil.pck.parte01?v=f262971487", "movil.pck.parte02?v=f262971487"]}, original = window.fetch.bind(window);
 	window.fetch = (u, o) => {
 		const partes = todas[String(u)];
 		if (!partes) { return original(u, o); }
@@ -164,7 +164,7 @@ body {
 </script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":190996584,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":264010748,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 // celular y tableta: paquete liviano (menos memoria y descarga). ?movil=1 o ?movil=0 lo fuerzan.
 const qm = new URLSearchParams(location.search).get('movil');
@@ -172,7 +172,7 @@ window.SEWELL_MOVIL = qm ? qm === '1' : (navigator.maxTouchPoints > 0 && matchMe
 const nota = document.getElementById('nota');
 if (window.SEWELL_MOVIL) {
 	GODOT_CONFIG.mainPack = 'movil.pck';
-	GODOT_CONFIG.fileSizes['movil.pck'] = 116354856;
+	GODOT_CONFIG.fileSizes['movil.pck'] = 131396780;
 }
 nota.textContent = 'Cargando Sewell…';
 const avance = (n, total) => {
