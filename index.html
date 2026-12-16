@@ -111,7 +111,7 @@ body {
 		<script>
 // index.pck viene partido en trozos (limite de 100 MB por archivo de GitHub): se entrega al motor como un solo archivo
 (() => {
-	const partes = ["index.pck.parte00?v=3f902fcba5", "index.pck.parte01?v=3f902fcba5", "index.pck.parte02?v=3f902fcba5", "index.pck.parte03?v=3f902fcba5", "index.pck.parte04?v=3f902fcba5"], original = window.fetch.bind(window);
+	const partes = ["index.pck.parte00?v=ebcffae9d0", "index.pck.parte01?v=ebcffae9d0", "index.pck.parte02?v=ebcffae9d0", "index.pck.parte03?v=ebcffae9d0", "index.pck.parte04?v=ebcffae9d0"], original = window.fetch.bind(window);
 	window.fetch = (u, o) => {
 		if (String(u) !== 'index.pck') { return original(u, o); }
 		let i = 0, r = null;
