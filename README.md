@@ -2,7 +2,7 @@
 
 Recorrido 3D de Sewell (Chile), en dron o a pie, para el navegador: **https://wolky-blip.github.io/sewell-web/**
 
-La primera carga descarga unos 230 MB y necesita WebGL 2. Pensado para computador, con teclado y ratón.
+La primera carga descarga unos 230 MB y necesita WebGL 2. En computador se maneja con teclado y ratón; en celular y tableta carga una versión más liviana (unos 130 MB) con controles en pantalla.
 
 Prototipo personal y no comercial, inspirado en hechos reales. Sin relación con Codelco ni con las empresas cuyos nombres aparecen en vehículos y letreros.
 

@@ -77,6 +77,32 @@ body {
 	margin: 0 auto;
 }
 
+#nota {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: calc(10% + 28px);
+	text-align: center;
+	color: #f2dfae;
+	font: 18px Georgia, serif;
+}
+
+#falla {
+	display: none;
+	position: fixed;
+	left: 5%;
+	right: 5%;
+	top: 20%;
+	padding: 1rem;
+	background: #21140a;
+	border: 1px solid #9b6a2f;
+	border-radius: 0.5rem;
+	color: #f2dfae;
+	font: 18px Georgia, serif;
+	text-align: center;
+	z-index: 5;
+}
+
 #status-notice {
 	background-color: #5b3943;
 	border-radius: 0.5rem;
@@ -105,15 +131,18 @@ body {
 		<div id="status">
 			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="index.png" alt="">
 			<progress id="status-progress"></progress>
+			<div id="nota"></div>
 			<div id="status-notice"></div>
 		</div>
 
+		<div id="falla"></div>
 		<script>
-// index.pck viene partido en trozos (limite de 100 MB por archivo de GitHub): se entrega al motor como un solo archivo
+// index.pck y movil.pck vienen partidos en trozos (limite de 100 MB por archivo de GitHub): se entrega al motor como un solo archivo
 (() => {
-	const partes = ["index.pck.parte00?v=ebcffae9d0", "index.pck.parte01?v=ebcffae9d0", "index.pck.parte02?v=ebcffae9d0", "index.pck.parte03?v=ebcffae9d0", "index.pck.parte04?v=ebcffae9d0"], original = window.fetch.bind(window);
+	const todas = {"index.pck": ["index.pck.parte00?v=b0ac401c0f", "index.pck.parte01?v=b0ac401c0f", "index.pck.parte02?v=b0ac401c0f", "index.pck.parte03?v=b0ac401c0f", "index.pck.parte04?v=b0ac401c0f"], "movil.pck": ["movil.pck.parte00?v=6412580284", "movil.pck.parte01?v=6412580284", "movil.pck.parte02?v=6412580284"]}, original = window.fetch.bind(window);
 	window.fetch = (u, o) => {
-		if (String(u) !== 'index.pck') { return original(u, o); }
+		const partes = todas[String(u)];
+		if (!partes) { return original(u, o); }
 		let i = 0, r = null;
 		return Promise.resolve(new Response(new ReadableStream({
 			async pull(c) {
@@ -135,8 +164,22 @@ body {
 </script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":190985164,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":190995656,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
+// celular y tableta: paquete liviano (menos memoria y descarga). ?movil=1 o ?movil=0 lo fuerzan.
+const qm = new URLSearchParams(location.search).get('movil');
+window.SEWELL_MOVIL = qm ? qm === '1' : (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches);
+const nota = document.getElementById('nota');
+if (window.SEWELL_MOVIL) {
+	GODOT_CONFIG.mainPack = 'movil.pck';
+	GODOT_CONFIG.fileSizes['movil.pck'] = 116354008;
+}
+nota.textContent = 'Cargando Sewell…';
+const avance = (n, total) => {
+	nota.textContent = total > 0 && n >= total ? 'Preparando la ciudad…' : 'Descargando Sewell… ' + Math.round(n / 1e6) + (total > 0 ? ' de ' + Math.round(total / 1e6) : '') + ' MB';
+};
+const falla = (m) => { const d = document.getElementById('falla'); d.style.display = 'block'; d.textContent = m; };
+document.getElementById('canvas').addEventListener('webglcontextlost', () => falla('El navegador cerró la parte gráfica, normalmente por falta de memoria. Cierra otras pestañas y vuelve a cargar la página.'));
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
@@ -225,6 +268,7 @@ const engine = new Engine(GODOT_CONFIG);
 		setStatusMode('progress');
 		engine.startGame({
 			'onProgress': function (current, total) {
+				avance(current, total);
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
 					statusProgress.max = total;
