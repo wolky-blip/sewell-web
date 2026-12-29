@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+	<head><link rel="icon" href="data:,"><script id="sewell-dpr">
+// iPhone: girar el telefono recrea toda la imagen y Safari se cerraba por memoria. Lienzo a 2 puntos por pixel como maximo y un solo cambio de tamano, cuando el giro termina.
+(() => {
+	const r = window.devicePixelRatio || 1;
+	const AUTO_ALTO = false;      // nivel inicial automatico (Alto si el telefono sostiene 50 fps): encender aqui cuando se confirme
+	let esAlto = /[?&]alto=1/.test(location.search), auto = false;
+	try { const g = localStorage.getItem('sewell_alto');
+		if (g === '1') esAlto = true;
+		else if (AUTO_ALTO && g === null && !esAlto) { if (localStorage.getItem('sewell_probando')) localStorage.setItem('sewell_alto', '0'); else { localStorage.setItem('sewell_probando', '1'); esAlto = auto = true; } } } catch (x) {}
+	window.SEWELL_R = r; window.SEWELL_AUTO = auto; window.SEWELL_CAP = esAlto ? 3 : 2;
+	Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(r, window.SEWELL_CAP) * (window.SEWELL_ESC || 1) });
+	const lee = (k) => { const d = Object.getOwnPropertyDescriptor(window, k) || Object.getOwnPropertyDescriptor(Window.prototype, k); return () => d.get.call(window); };
+	const ancho = lee('innerWidth'), alto = lee('innerHeight');
+	let w = ancho(), h = alto(), nw = w, nh = h, t = 0;
+	const mira = () => {
+		const a = ancho(), b = alto(), ahora = performance.now();
+		if (!(window.SEWELL && window.SEWELL.listo)) { w = nw = a; h = nh = b; return; }      // hasta que carga, el tamano real (la pagina aun se esta acomodando)
+		if (a !== nw || b !== nh) { nw = a; nh = b; t = ahora; }
+		if ((nw !== w || nh !== h) && ahora - t > 350) { w = nw; h = nh; }
+	};
+	Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => { mira(); return w; } });
+	Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => { mira(); return h; } });
+})();
+
+// diagnostico local (no se envia): cada segundo anota etapa, vista y carga; si la pagina se corta, el menu lo muestra
+(() => { const K = 'sewell_diag'; let perdido = 0;
+	try { const a = JSON.parse(localStorage.getItem(K) || 'null');
+		if (a && !a.ok) window.SEWELL_DIAG = 'Corte anterior (captura esto):\netapa ' + a.etapa + ' · ' + a.or + ' ' + a.lienzo + '\nvista ' + a.vista + '\ntriángulos ' + a.tris + ' · dibujos ' + a.dib + '\nescala ' + a.esc + ' · nivel ' + a.niv + ' · fps ' + a.fps + ' · contexto perdido ' + a.perdido + ' · ' + a.seg + ' s'; } catch (x) {}
+	const t0 = Date.now(); let ult = {};
+	const anota = (ok) => { try { const s = window.SEWELL || {}, c = document.getElementById('canvas');
+		ult = { ok, etapa: sessionStorage.getItem('sewell_etapa'), or: innerWidth > innerHeight ? 'acostado' : 'vertical', lienzo: c ? c.width + 'x' + c.height : '', vista: s.vista || '', tris: s.tris || 0, dib: s.dibujos || 0, esc: s.escala || 0, niv: s.nivel || '', fps: s.fps || 0, perdido, seg: Math.round((Date.now() - t0) / 1000) };
+		localStorage.setItem(K, JSON.stringify(ult)); } catch (x) {} };
+	setInterval(() => anota(false), 1000);
+	addEventListener('pagehide', () => anota(true));
+	addEventListener('webglcontextlost', () => { perdido++; anota(false); }, true); })();
+
+// tiempo de trabajo de la CPU por cuadro (media suave), para el contador: separa un tope del telefono de la falta de potencia
+(() => { const raf = window.requestAnimationFrame.bind(window);
+	window.requestAnimationFrame = (f) => raf((t) => { const a = performance.now(); f(t); const d = performance.now() - a;
+		if (d > 0.5) window.SEWELL_CPU = window.SEWELL_CPU ? window.SEWELL_CPU * 0.95 + d * 0.05 : d; }); })();
+</script><script id="sewell-u31">try{window.SEWELL_PREV=sessionStorage.getItem("sewell_etapa")||"";sessionStorage.setItem("sewell_etapa","descarga")}catch(e){}
+(function(){var V="29-12 20:05";var F=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&/index\.wasm$/.test(u))u+="?v="+encodeURIComponent(V);return F.call(this,u,o)};fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(n){n=n.trim();if(!n||n===V)return;var u=new URL(location.href);if(u.searchParams.get("ver")===n)return;
+var d=document.createElement("div");d.textContent="Hay una versión más nueva: recargando…";d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99;padding:10px;text-align:center;background:#0c1834;color:#fff;font:700 15px SW,system-ui,sans-serif";document.documentElement.appendChild(d);
+try{sessionStorage.setItem("sewell_etapa","menu")}catch(e){}u.searchParams.set("ver",n);setTimeout(function(){location.replace(u.href)},1200)}).catch(function(){})})();</script>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Sewell · vuelo en dron</title>
+		<meta name="theme-color" content="#050b1c">
+		<link rel="preload" as="font" type="font/woff2" href="ui/lato-900.woff2" crossorigin>
+		<meta name="description" content="Recorre Sewell, la ciudad de las escaleras, en dron o a pie desde el navegador.">
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #21140a;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#nota {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: calc(10% + 28px);
+	text-align: center;
+	color: #f2dfae;
+	font: 18px Georgia, serif;
+}
+
+#falla {
+	display: none;
+	position: fixed;
+	left: 5%;
+	right: 5%;
+	top: 20%;
+	padding: 1rem;
+	background: #21140a;
+	border: 1px solid #9b6a2f;
+	border-radius: 0.5rem;
+	color: #f2dfae;
+	font: 18px Georgia, serif;
+	text-align: center;
+	z-index: 5;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		
+	</head>
+	<body>
+<style id="sw-css">
+#sw-compone{position:fixed;inset:0;z-index:5;pointer-events:none;background:rgba(0,0,0,.004)}
+@font-face{font-family:SW;src:url(ui/lato-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:SW;src:url(ui/lato-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:SW;src:url(ui/lato-900.woff2) format("woff2");font-weight:900;font-display:swap}
+html,body{background:#050b1c!important}
+#status{background:none!important;z-index:40;pointer-events:none}#status-splash,#status-progress,#nota{display:none!important}
+#status-notice,#falla{background:#0c1834!important;border:1px solid #ffffff40!important;border-radius:14px!important;color:#fff!important;font:500 15px SW,system-ui,sans-serif!important;pointer-events:auto}#falla{z-index:45!important}
+#sw{position:fixed;inset:0;z-index:30;color:#fff;font-family:SW,system-ui,sans-serif;background:#050b1c url(ui/fondo_h.webp) center/cover;user-select:none;-webkit-user-select:none;overflow:hidden}
+#sw *{box-sizing:border-box;margin:0;padding:0}#sw[hidden],#sw [hidden]{display:none!important}
+#sw .velo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,8,24,.82),rgba(3,8,24,.4) 45%,transparent 68%)}
+#sw .m{position:absolute;left:calc(env(safe-area-inset-left,0px) + 6vw);top:0;bottom:0;width:330px;display:flex;flex-direction:column;justify-content:center;padding-bottom:14px}
+#sw h1{font-weight:900;font-size:clamp(56px,20vh,78px);line-height:.9;letter-spacing:-1px;text-shadow:0 3px 14px #000a}
+#sw h2{font-weight:900;font-size:20.5px;color:#ffc83d;letter-spacing:.4px;margin-top:10px;text-shadow:0 2px 8px #000b}
+#sw .bot{margin-top:10px}
+#sw button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#sw .b{width:100%;height:46px;border-radius:14px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;margin-top:9px;background:rgba(12,24,52,.72);border:1px solid rgba(255,255,255,.22);transition:background .15s,transform .15s}
+#sw .b:after{content:"\203A";font-size:22px;opacity:.75}
+#sw .b.p{background:#ffc83d;color:#0a1430;border:0;font-weight:900}
+#sw .b:active{transform:scale(.98)}@media (hover:hover){#sw .b:hover{background:rgba(40,60,110,.85)}#sw .b.p:hover{background:#ffd56a}}
+#sw button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#sw .q{position:absolute;right:calc(env(safe-area-inset-right,0px) + 22px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;background:rgba(6,14,34,.78);border:1px solid #ffffff2e;border-radius:14px;padding:3px}
+#sw .a{position:absolute;right:calc(env(safe-area-inset-right,0px) + 22px);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);width:272px;background:rgba(6,14,34,.78);border:1px solid #ffffff2e;border-radius:14px;padding:3px 3px 6px;animation:sw-in .35s ease-out both}
+#sw .a div{display:flex}#sw .a button{flex:1;background:none;height:38px;border-radius:11px;font-weight:700;font-size:12px;padding:0}#sw .a button.on{background:#fff;color:#0a1430}
+#sw .a label{display:flex;align-items:center;gap:9px;padding:0 9px;font-size:12px;font-weight:700}#sw .a input{flex:1;min-width:0;height:28px;accent-color:#ffc83d}#sw .a output{color:#ffc83d;min-width:40px;text-align:right}
+#sw #sw-c button{font-size:11px;height:34px}#sw #sw-o{gap:8px;padding:2px 4px}#sw #sw-o button{height:28px;border:1px solid #ffffff33;background:none;color:#ffffff99;font-weight:700}#sw #sw-o button.on{border-color:#ffc83d;color:#ffc83d;background:none}
+#sw .q button{background:none;height:44px;min-width:62px;border-radius:11px;font-weight:700;font-size:14px}
+#sw .q button.on{background:#fff;color:#0a1430}
+#sw .v{position:absolute;left:calc(env(safe-area-inset-left,0px) + 6vw);bottom:calc(env(safe-area-inset-bottom,0px) + 8px);font-size:11px;opacity:.65}
+#sw .teclas{font-size:12px;opacity:.7;margin-top:14px;width:520px;line-height:1.6;display:none}
+@media (hover:hover) and (pointer:fine){#sw .teclas{display:block}}
+#sw .diag{position:absolute;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 12px);max-width:min(330px,80vw);font-size:11px;background:rgba(6,14,34,.85);border:1px solid #ffc83d88;border-radius:12px;padding:0 12px}
+#sw .diag summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#sw .diag pre{font:inherit;white-space:pre-wrap;padding-bottom:10px;line-height:1.4}
+#sw .c{width:min(420px,88vw);margin-top:26px}
+#sw .barra{height:6px;border-radius:9px;background:#ffffff30;overflow:hidden}#sw .barra i{display:block;height:6px;background:#ffc83d;width:100%;transform-origin:0 50%;transform:scaleX(0);transition:transform .25s linear}
+#sw .barra.ind i{width:40%;transform:none;animation:sw-ind 1.3s ease-in-out infinite}
+@keyframes sw-ind{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+#sw .t1{font-weight:700;font-size:15px;margin-top:12px}#sw .t2{font-size:13px;opacity:.75;margin-top:5px;min-height:16px}
+#sw .m,#sw .q{animation:sw-in .35s ease-out both}@keyframes sw-in{from{opacity:0;translate:0 8px}}
+@media (min-width:1100px) and (min-height:700px){#sw .m,#sw .q,#sw .a,#sw .v,#sw .diag{zoom:1.55}}
+@media (orientation:portrait){
+ #sw{background-image:url(ui/fondo_v.webp)}
+ #sw .velo{background:linear-gradient(rgba(3,8,24,.55),transparent 38%,transparent 52%,rgba(3,8,24,.9) 80%)}
+ #sw .m{left:28px;right:28px;width:auto;justify-content:space-between;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 5vh) 0 calc(env(safe-area-inset-bottom,0px) + 232px)}
+ #sw h1{font-size:min(78px,20vw)}#sw h2{font-size:min(20.5px,5.1vw)}
+ #sw .b{text-align:left}#sw .c{width:100%;text-align:left}
+ #sw .q{left:28px;right:28px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px)}#sw .q button{flex:1}
+ #sw .a{left:28px;right:28px;width:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}
+ #sw .v{left:0;right:0;text-align:center}
+ #sw .diag{left:14px;right:14px;max-width:none;top:calc(env(safe-area-inset-top,0px) + 8px)}
+}
+@media (prefers-reduced-motion:reduce){#sw *{animation:none!important;transition:none!important}#sw .barra.ind i{width:100%;opacity:.6}}
+</style>
+<!-- capa casi transparente sobre el lienzo: obliga al escritorio a componer (pantalla completa en blanco con dos tarjetas). ?compone=0 la quita -->
+<div id="sw-compone"></div>
+<script>if (/[?&]compone=0/.test(location.search)) document.getElementById('sw-compone').remove();</script>
+<div id="sw">
+ <div class="velo"></div>
+ <div class="m">
+  <div><h1>SEWELL</h1><h2>LA CIUDAD DE LAS ESCALERAS</h2></div>
+  <div class="bot" id="sw-botones">
+   <button class="b p" data-m="dron">Volar en dron</button>
+   <button class="b" data-m="recorrido">Recorrido automático</button>
+   <button class="b" data-m="caminar">Caminar por Sewell</button>
+   <div class="teclas">Dron: WASD volar · E/Q subir y bajar · Ratón mirar · Mayús rápido · R nombres · F volver a Nato · Esc pausa<br>Entrar: Intro desde el dron, o E en la puerta caminando · L leer la historia</div>
+  </div>
+  <div class="c" id="sw-carga" hidden><div class="barra" id="sw-barra"><i></i></div><div class="t1" id="sw-t1" role="status">Descargando la ciudad</div><div class="t2" id="sw-t2"></div></div>
+ </div>
+ <div class="a" id="sw-a" role="group" aria-label="Ambiente: hora del día"><div><button data-h="8.25">Amanecer</button><button data-h="12.2" class="on">Día</button><button data-h="17.5">Atardecer</button><button data-h="21">Noche</button></div>
+  <label>Hora<input id="sw-h" type="range" min="7.5" max="22" step="0.1" value="12.2"><output id="sw-ho">12:12</output></label>
+  <div id="sw-c" role="group" aria-label="Clima"><button data-c="0" class="on">Despejado</button><button data-c="1">Nublado</button><button data-c="2">Lluvia</button><button data-c="3">Tormenta</button></div>
+  <div id="sw-o"><button data-o="son" class="on" aria-pressed="true">Sonido</button><button data-o="dest" class="on" aria-pressed="true">Destellos</button></div></div>
+ <div class="q" id="sw-q" role="group" aria-label="Calidad gráfica"><button data-q="Bajo">Bajo</button><button data-q="Medio">Medio</button><button data-q="Alto">Alto</button></div>
+ <div class="v">El Teniente, Chile · versión 29-12 20:05</div>
+ <details class="diag" id="sw-diag" hidden><summary>La carga anterior se cortó · ver detalle</summary><pre></pre></details>
+</div>
+<script id="sw-js">
+window.SW = (() => {
+	const $ = (i) => document.getElementById(i), raiz = $('sw'), url = new URLSearchParams(location.search);
+	const S = { modo: '', cal: '', amb: '', elegido: '', bytes: 0, total: 0, visible: true };
+	const marca = (c) => document.querySelectorAll('#sw-q button').forEach((b) => { b.classList.toggle('on', b.dataset.q === c); b.setAttribute('aria-pressed', b.dataset.q === c) });
+	let cal = 'Medio'; try { cal = url.get('alto') === '1' ? 'Alto' : (localStorage.getItem('sewell_cal') || 'Medio') } catch (x) {}
+	marca(cal);
+	const pinta = () => {
+		if (!S.elegido) return;
+		if (S.preparando) { $('sw-t1').textContent = S.preparando; $('sw-t2').textContent = ''; $('sw-barra').classList.add('ind'); return }
+		const listo = S.total > 0 && S.bytes >= S.total;
+		$('sw-barra').classList.toggle('ind', listo || !S.total);
+		$('sw-t1').textContent = listo || !S.total ? 'Armando la ciudad…' : 'Descargando la ciudad · ' + Math.floor(100 * S.bytes / S.total) + ' %';
+		$('sw-t2').textContent = listo || !S.total ? '' : Math.round(S.bytes / 1e6) + ' de ' + Math.round(S.total / 1e6) + ' MB';
+		if (!listo && S.total) document.querySelector('#sw-barra i').style.transform = 'scaleX(' + S.bytes / S.total + ')';
+	};
+	const carga = (si) => { $('sw-botones').hidden = si; $('sw-carga').hidden = !si; $('sw-q').hidden = si };
+	const elige = (m) => {
+		S.elegido = m; S.modo = m;
+		if (window.SEWELL_MOVIL) { window.SEWELL_CAP = cal === 'Alto' ? 3 : 2; try { localStorage.setItem('sewell_alto', cal === 'Alto' ? '1' : '0') } catch (x) {} }
+		carga(true); pinta();
+		const espera = setInterval(() => { if (window.SEWELL && window.SEWELL.listo) { clearInterval(espera); setTimeout(() => { raiz.hidden = true; S.visible = false; $('canvas').focus() }, 350) } }, 150);
+	};
+	document.querySelectorAll('#sw [data-m]').forEach((b) => b.addEventListener('click', () => elige(b.dataset.m)));
+	document.querySelectorAll('#sw-q button').forEach((b) => b.addEventListener('click', () => { cal = S.cal = b.dataset.q; marca(cal); try { localStorage.setItem('sewell_cal', cal) } catch (x) {} }));
+	const hh = (h) => { const m = Math.round(h * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') };
+	const hora = (h) => { S.amb = h; try { localStorage.setItem('sewell_hora', h) } catch (x) {} $('sw-h').value = h; $('sw-ho').textContent = hh(h); document.querySelectorAll('#sw-a button[data-h]').forEach((b) => b.classList.toggle('on', Math.abs(b.dataset.h - h) < 0.05)) };
+	document.querySelectorAll('#sw-a button[data-h]').forEach((b) => b.addEventListener('click', () => hora(+b.dataset.h)));
+	$('sw-h').addEventListener('input', (e) => hora(+e.target.value));
+	S.prep = (t) => { S.preparando = t; pinta() };
+	S.hora = () => {}; // la pagina manda: el juego ya no la pisa; lo elegido en la pausa llega por S.fija
+	S.cli = 0; S.son = true; S.dest = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+	try { const d = localStorage.getItem('sewell_dest'); if (d !== null) S.dest = d === '1'; S.son = localStorage.getItem('sewell_son') !== '0' } catch (x) {}
+	const clima = (c) => { S.cli = c; try { localStorage.setItem('sewell_clima', c) } catch (x) {} document.querySelectorAll('#sw-c button').forEach((b) => b.classList.toggle('on', +b.dataset.c === c)) };
+	S.opcion = (n, v) => { const k = n === 'Sonido' ? 'son' : 'dest'; S[k] = v; const b = document.querySelector('#sw-o [data-o=' + k + ']'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); try { localStorage.setItem('sewell_' + k, v ? '1' : '0') } catch (x) {} };
+	document.querySelectorAll('#sw-c button').forEach((b) => b.addEventListener('click', () => clima(+b.dataset.c)));
+	S.clima = () => {}; S.fija = (h, c) => { hora(h); clima(c) };
+	try { const h = localStorage.getItem('sewell_hora'), c = localStorage.getItem('sewell_clima'); if (h !== null) hora(+h); if (c !== null) clima(+c) } catch (x) {}
+	document.querySelectorAll('#sw-o button').forEach((b) => { const k = b.dataset.o; b.classList.toggle('on', S[k]); b.setAttribute('aria-pressed', S[k]); b.addEventListener('click', () => S.opcion(k === 'son' ? 'Sonido' : 'Destellos', !S[k])) });
+	S.avance = (n, t) => { S.bytes = n; S.total = t; pinta() };
+	// lo llama el juego cuando su menu esta listo (al arrancar y en «Volver al inicio»)
+	S.menu = (preset) => {
+		try { sessionStorage.setItem('sewell_etapa', 'menu') } catch (x) {}
+		if (!S.cal) { cal = preset; marca(cal) }
+		if (!S.visible) { S.visible = true; S.elegido = ''; S.modo = ''; S.cal = ''; cal = preset; marca(cal); if (window.SEWELL) window.SEWELL.listo = false; carga(false); raiz.hidden = false }
+	};
+	addEventListener('DOMContentLoaded', () => {
+		let prev = window.SEWELL_PREV; if (prev === undefined) { try { prev = sessionStorage.getItem('sewell_etapa') } catch (x) {} }
+		let d = window.SEWELL_DIAG || ''; if (!d && prev && !['menu', 'listo', 'descarga'].includes(prev)) d = 'La carga anterior se cortó en: ' + prev;
+		if (d) { $('sw-diag').hidden = false; $('sw-diag').querySelector('pre').textContent = d }
+	});
+	const m = url.get('modo'); if (['dron', 'recorrido', 'caminar'].includes(m)) elige(m);
+	return S;
+})();
+</script>
+<div id="sw-gps" aria-hidden="true" hidden>
+ <svg viewBox="-30 -30 60 60"><circle r="27" fill="#ffffff14" stroke="#ffffff55"/><g id="sw-rosa"><path d="M0-19L4 0H-4Z" fill="#ffc83d"/><path d="M0 19L4 0H-4Z" fill="#fff9"/><g fill="#fff" font-size="10" font-weight="900" text-anchor="middle"><text y="-17" fill="#ffc83d">N</text><text x="21" y="3.5">E</text><text y="25">S</text><text x="-21" y="3.5">O</text></g></g><path d="M0-25L4-30H-4Z" fill="#fff"/></svg>
+ <div><b id="sw-rumbo"></b><span id="sw-ll"></span><span id="sw-alt"></span></div>
+</div>
+<style>
+#sw-gps{position:fixed;left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:20;pointer-events:none;display:flex;gap:8px;align-items:center;padding:6px 10px 6px 6px;border-radius:14px;background:rgba(10,20,44,.7);border:1px solid #ffffff38;color:#fff;font:500 10.5px/1.35 SW,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000a}
+#sw-gps[hidden]{display:none}#sw-gps svg{width:46px;height:46px;flex:none;font-family:SW,system-ui,sans-serif}#sw-gps b{display:block;font-weight:900;font-size:13px;color:#ffc83d}#sw-gps span{display:block;white-space:nowrap}
+@media (min-width:1100px) and (min-height:700px){#sw-gps{zoom:1.4}}
+@media (orientation:portrait) and (max-width:700px){#sw-gps{top:calc(env(safe-area-inset-top,0px) + 122px)}}      /* bajo los botones de arriba */
+</style>
+<script>
+(() => { const g = document.getElementById('sw-gps'), $ = (i) => document.getElementById(i), R = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+	const n = (v, d) => v.toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d });
+	window.SW.sinGps = () => { if (!g.hidden) g.hidden = true };
+	// rumbo verdadero en grados, latitud y longitud, metros sobre el nivel del mar, metros sobre el suelo, km/h
+	window.SW.gps = (r, lat, lon, msnm, suelo, kmh) => { g.hidden = false; const k = Math.round(r) % 360;
+		$('sw-rosa').setAttribute('transform', 'rotate(' + (-r).toFixed(1) + ')');
+		$('sw-rumbo').textContent = k + '° ' + R[Math.round(k / 45) % 8] + (kmh >= 1 ? ' · ' + Math.round(kmh) + ' km/h' : '');
+		$('sw-ll').textContent = n(Math.abs(lat), 5) + '° ' + (lat < 0 ? 'S' : 'N') + ' · ' + n(Math.abs(lon), 5) + '° ' + (lon < 0 ? 'O' : 'E');
+		$('sw-alt').textContent = n(msnm, 0) + ' m s. n. m. · ' + n(suelo, 0) + ' m sobre el suelo'; };
+})();
+</script>
+
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="nota"></div>
+			<div id="status-notice"></div>
+		</div>
+
+		<div id="falla"></div>
+		<script>
+// index.pck y movil.pck vienen partidos en trozos (limite de 100 MB por archivo de GitHub): se entrega al motor como un solo archivo
+(() => {
+	const todas = {"index.pck": ["index.pck.parte00?v=0ca3c30b9f", "index.pck.parte01?v=0ca3c30b9f", "index.pck.parte02?v=0ca3c30b9f", "index.pck.parte03?v=0ca3c30b9f", "index.pck.parte04?v=0ca3c30b9f", "index.pck.parte05?v=0ca3c30b9f", "index.pck.parte06?v=0ca3c30b9f"], "movil.pck": ["movil.pck.parte00?v=d08c078686", "movil.pck.parte01?v=d08c078686", "movil.pck.parte02?v=d08c078686"]}, original = window.fetch.bind(window);
+	window.fetch = (u, o) => {
+		const partes = todas[String(u)];
+		if (!partes) { return original(u, o); }
+		let i = 0, r = null;
+		return Promise.resolve(new Response(new ReadableStream({
+			async pull(c) {
+				for (;;) {
+					if (!r) {
+						if (i >= partes.length) { c.close(); return; }
+						const q = await original(partes[i++]);
+						if (!q.ok) { throw new Error('No se pudo descargar ' + q.url); }
+						r = q.body.getReader();
+					}
+					const { done, value } = await r.read();
+					if (!done) { c.enqueue(value); return; }
+					r = null;
+				}
+			},
+		}), { headers: { 'Content-Type': 'application/octet-stream' } }));
+	};
+})();
+</script>
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":293295932,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+// celular y tableta: paquete liviano (menos memoria y descarga). ?movil=1 o ?movil=0 lo fuerzan.
+const qm = new URLSearchParams(location.search).get('movil');
+window.SEWELL_MOVIL = qm ? qm === '1' : (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches);
+const nota = document.getElementById('nota');
+if (window.SEWELL_MOVIL) {
+	GODOT_CONFIG.mainPack = 'movil.pck';
+	GODOT_CONFIG.fileSizes['movil.pck'] = 118830084;
+}
+nota.textContent = 'Cargando Sewell…';
+const avance = (n, total) => {
+	nota.textContent = total > 0 && n >= total ? 'Preparando la ciudad…' : 'Descargando Sewell… ' + Math.round(n / 1e6) + (total > 0 ? ' de ' + Math.round(total / 1e6) : '') + ' MB';
+};
+const falla = (m) => { const d = document.getElementById('falla'); d.style.display = 'block'; d.textContent = m; };
+document.getElementById('canvas').addEventListener('webglcontextlost', () => falla('El navegador cerró la parte gráfica, normalmente por falta de memoria. Cierra otras pestañas y vuelve a cargar la página.'));
+const engine = new Engine(GODOT_CONFIG);
+if (/[?&]previa=1/.test(location.search)) { const s0 = engine.startGame.bind(engine); engine.startGame = (o) => engine.preloadFile(new TextEncoder().encode('[rendering]\n\ndriver/depth_prepass/enable=true\n').buffer, 'override.cfg').then(() => s0(o)); }
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				avance(current, total); SW.avance(current, total);
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
