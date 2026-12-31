@@ -344,7 +344,7 @@ window.SW = (() => {
 (() => {
 	const todas = {"index.pck": ["index.pck.parte00?v=0ca3c30b9f", "index.pck.parte01?v=0ca3c30b9f", "index.pck.parte02?v=0ca3c30b9f", "index.pck.parte03?v=0ca3c30b9f", "index.pck.parte04?v=0ca3c30b9f", "index.pck.parte05?v=0ca3c30b9f", "index.pck.parte06?v=0ca3c30b9f"], "movil.pck": ["movil.pck.parte00?v=542f84890d", "movil.pck.parte01?v=542f84890d", "movil.pck.parte02?v=542f84890d"]}, original = window.fetch.bind(window);
 	window.fetch = (u, o) => {
-		if (window.SEWELL_MOVIL && /\/amb\/amb\.bin$/.test(String(u))) { u = String(u).replace(/amb\.bin$/, 'amb_movil.bin?v=9f6f0dd3f0'); } // celular: datos de luz de su propio paquete
+		if (window.SEWELL_MOVIL && /\/amb\/amb\.bin$/.test(String(u))) { return original('amb/amb_movil.bin?v=9f6f0dd3f0', o).then(r => { const h = new Headers(r.headers); h.delete('content-encoding'); h.delete('content-length'); return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h }); }); } // celular: datos de luz de su propio paquete
 		const partes = todas[String(u)];
 		if (!partes) { return original(u, o); }
 		let i = 0, r = null;
