@@ -41,7 +41,7 @@
 	window.requestAnimationFrame = (f) => raf((t) => { const a = performance.now(); f(t); const d = performance.now() - a;
 		if (d > 0.5) window.SEWELL_CPU = window.SEWELL_CPU ? window.SEWELL_CPU * 0.95 + d * 0.05 : d; }); })();
 </script><script id="sewell-u31">try{window.SEWELL_PREV=sessionStorage.getItem("sewell_etapa")||"";sessionStorage.setItem("sewell_etapa","descarga")}catch(e){}
-(function(){var V="29-12 20:05";var F=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&/index\.wasm$/.test(u))u+="?v="+encodeURIComponent(V);return F.call(this,u,o)};fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(n){n=n.trim();if(!n||n===V)return;var u=new URL(location.href);if(u.searchParams.get("ver")===n)return;
+(function(){var V="31-12 05:00";var F=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&/index\.wasm$/.test(u))u+="?v="+encodeURIComponent(V);return F.call(this,u,o)};fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(n){n=n.trim();if(!n||n===V)return;var u=new URL(location.href);if(u.searchParams.get("ver")===n)return;
 var d=document.createElement("div");d.textContent="Hay una versión más nueva: recargando…";d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99;padding:10px;text-align:center;background:#0c1834;color:#fff;font:700 15px SW,system-ui,sans-serif";document.documentElement.appendChild(d);
 try{sessionStorage.setItem("sewell_etapa","menu")}catch(e){}u.searchParams.set("ver",n);setTimeout(function(){location.replace(u.href)},1200)}).catch(function(){})})();</script>
 		<meta charset="utf-8">
@@ -190,7 +190,7 @@ html,body{background:#050b1c!important}
 #sw .a{position:absolute;right:calc(env(safe-area-inset-right,0px) + 22px);bottom:calc(env(safe-area-inset-bottom,0px) + 74px);width:272px;background:rgba(6,14,34,.78);border:1px solid #ffffff2e;border-radius:14px;padding:3px 3px 6px;animation:sw-in .35s ease-out both}
 #sw .a div{display:flex}#sw .a button{flex:1;background:none;height:38px;border-radius:11px;font-weight:700;font-size:12px;padding:0}#sw .a button.on{background:#fff;color:#0a1430}
 #sw .a label{display:flex;align-items:center;gap:9px;padding:0 9px;font-size:12px;font-weight:700}#sw .a input{flex:1;min-width:0;height:28px;accent-color:#ffc83d}#sw .a output{color:#ffc83d;min-width:40px;text-align:right}
-#sw #sw-c button{font-size:11px;height:34px}#sw #sw-o{gap:8px;padding:2px 4px}#sw #sw-o button{height:28px;border:1px solid #ffffff33;background:none;color:#ffffff99;font-weight:700}#sw #sw-o button.on{border-color:#ffc83d;color:#ffc83d;background:none}
+#sw #sw-c button{font-size:11px;height:34px;padding:0 2px}#sw #sw-n{display:flex;gap:4px;align-items:center;font-size:12px}#sw #sw-n span{opacity:.75;padding:0 4px}#sw #sw-n button{flex:1;font-size:11px;height:30px;border:1px solid #ffffff33;background:none;color:#fff;border-radius:8px}#sw #sw-n button.on{border-color:#ffc83d;color:#ffc83d}#sw #sw-o{gap:8px;padding:2px 4px}#sw #sw-o button{height:28px;border:1px solid #ffffff33;background:none;color:#ffffff99;font-weight:700}#sw #sw-o button.on{border-color:#ffc83d;color:#ffc83d;background:none}
 #sw .q button{background:none;height:44px;min-width:62px;border-radius:11px;font-weight:700;font-size:14px}
 #sw .q button.on{background:#fff;color:#0a1430}
 #sw .v{position:absolute;left:calc(env(safe-area-inset-left,0px) + 6vw);bottom:calc(env(safe-area-inset-bottom,0px) + 8px);font-size:11px;opacity:.65}
@@ -235,10 +235,11 @@ html,body{background:#050b1c!important}
  </div>
  <div class="a" id="sw-a" role="group" aria-label="Ambiente: hora del día"><div><button data-h="8.25">Amanecer</button><button data-h="12.2" class="on">Día</button><button data-h="17.5">Atardecer</button><button data-h="21">Noche</button></div>
   <label>Hora<input id="sw-h" type="range" min="7.5" max="22" step="0.1" value="12.2"><output id="sw-ho">12:12</output></label>
-  <div id="sw-c" role="group" aria-label="Clima"><button data-c="0" class="on">Despejado</button><button data-c="1">Nublado</button><button data-c="2">Lluvia</button><button data-c="3">Tormenta</button></div>
+  <div id="sw-c" role="group" aria-label="Clima"><button data-c="0" class="on">Despejado</button><button data-c="1">Nublado</button><button data-c="2">Lluvia</button><button data-c="3">Tormenta</button><button data-c="4">Nevando</button></div>
+  <div id="sw-n" role="group" aria-label="Nieve"><span>Nieve</span><button data-n="0" class="on">No</button><button data-n="1">Cerros</button><button data-n="2">Sewell</button><button data-n="3">Todo</button></div>
   <div id="sw-o"><button data-o="son" class="on" aria-pressed="true">Sonido</button><button data-o="dest" class="on" aria-pressed="true">Destellos</button></div></div>
  <div class="q" id="sw-q" role="group" aria-label="Calidad gráfica"><button data-q="Bajo">Bajo</button><button data-q="Medio">Medio</button><button data-q="Alto">Alto</button></div>
- <div class="v">El Teniente, Chile · versión 29-12 20:05</div>
+ <div class="v">El Teniente, Chile · versión 31-12 05:00</div>
  <details class="diag" id="sw-diag" hidden><summary>La carga anterior se cortó · ver detalle</summary><pre></pre></details>
 </div>
 <script id="sw-js">
@@ -277,7 +278,10 @@ window.SW = (() => {
 	const clima = (c) => { S.cli = c; try { localStorage.setItem('sewell_clima', c) } catch (x) {} document.querySelectorAll('#sw-c button').forEach((b) => b.classList.toggle('on', +b.dataset.c === c)) };
 	S.opcion = (n, v) => { const k = n === 'Sonido' ? 'son' : 'dest'; S[k] = v; const b = document.querySelector('#sw-o [data-o=' + k + ']'); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); try { localStorage.setItem('sewell_' + k, v ? '1' : '0') } catch (x) {} };
 	document.querySelectorAll('#sw-c button').forEach((b) => b.addEventListener('click', () => clima(+b.dataset.c)));
-	S.clima = () => {}; S.fija = (h, c) => { hora(h); clima(c) };
+	S.nie = 0; const nieve = (n) => { S.nie = n; try { localStorage.setItem('sewell_nieve', n) } catch (x) {} document.querySelectorAll('#sw-n button').forEach((b) => b.classList.toggle('on', +b.dataset.n === n)) };
+	document.querySelectorAll('#sw-n button').forEach((b) => b.addEventListener('click', () => nieve(+b.dataset.n)));
+	try { const n = localStorage.getItem('sewell_nieve'); if (n !== null) nieve(+n) } catch (x) {}
+	S.clima = () => {}; S.fija = (h, c, n) => { hora(h); clima(c); nieve(n) };
 	try { const h = localStorage.getItem('sewell_hora'), c = localStorage.getItem('sewell_clima'); if (h !== null) hora(+h); if (c !== null) clima(+c) } catch (x) {}
 	document.querySelectorAll('#sw-o button').forEach((b) => { const k = b.dataset.o; b.classList.toggle('on', S[k]); b.setAttribute('aria-pressed', S[k]); b.addEventListener('click', () => S.opcion(k === 'son' ? 'Sonido' : 'Destellos', !S[k])) });
 	S.avance = (n, t) => { S.bytes = n; S.total = t; pinta() };
@@ -338,8 +342,9 @@ window.SW = (() => {
 		<script>
 // index.pck y movil.pck vienen partidos en trozos (limite de 100 MB por archivo de GitHub): se entrega al motor como un solo archivo
 (() => {
-	const todas = {"index.pck": ["index.pck.parte00?v=0ca3c30b9f", "index.pck.parte01?v=0ca3c30b9f", "index.pck.parte02?v=0ca3c30b9f", "index.pck.parte03?v=0ca3c30b9f", "index.pck.parte04?v=0ca3c30b9f", "index.pck.parte05?v=0ca3c30b9f", "index.pck.parte06?v=0ca3c30b9f"], "movil.pck": ["movil.pck.parte00?v=d08c078686", "movil.pck.parte01?v=d08c078686", "movil.pck.parte02?v=d08c078686"]}, original = window.fetch.bind(window);
+	const todas = {"index.pck": ["index.pck.parte00?v=0ca3c30b9f", "index.pck.parte01?v=0ca3c30b9f", "index.pck.parte02?v=0ca3c30b9f", "index.pck.parte03?v=0ca3c30b9f", "index.pck.parte04?v=0ca3c30b9f", "index.pck.parte05?v=0ca3c30b9f", "index.pck.parte06?v=0ca3c30b9f"], "movil.pck": ["movil.pck.parte00?v=542f84890d", "movil.pck.parte01?v=542f84890d", "movil.pck.parte02?v=542f84890d"]}, original = window.fetch.bind(window);
 	window.fetch = (u, o) => {
+		if (window.SEWELL_MOVIL && /\/amb\/amb\.bin$/.test(String(u))) { u = String(u).replace(/amb\.bin$/, 'amb_movil.bin?v=9f6f0dd3f0'); } // celular: datos de luz de su propio paquete
 		const partes = todas[String(u)];
 		if (!partes) { return original(u, o); }
 		let i = 0, r = null;
@@ -371,7 +376,11 @@ window.SEWELL_MOVIL = qm ? qm === '1' : (navigator.maxTouchPoints > 0 && matchMe
 const nota = document.getElementById('nota');
 if (window.SEWELL_MOVIL) {
 	GODOT_CONFIG.mainPack = 'movil.pck';
-	GODOT_CONFIG.fileSizes['movil.pck'] = 118830084;
+	GODOT_CONFIG.fileSizes['movil.pck'] = 107807664;
+} else if (window.SW) { // PC sigue en la version 29-12: su paquete no trae nieve
+	document.querySelectorAll('#sw-n, #sw-c [data-c="4"]').forEach((e) => e.remove());
+	document.querySelector('#sw .v').textContent = 'El Teniente, Chile · versión 29-12 20:05';
+	const fija = SW.fija; SW.fija = (h, c) => fija(h, c, 0);
 }
 nota.textContent = 'Cargando Sewell…';
 const avance = (n, total) => {
